@@ -46,7 +46,7 @@ jobs:
 
       # ---------------- 2. Dockerfile and configuration ----------------
       # Hadolint: check the dockerfile against best practices
-      - name: Run Hadolint (dockerfile lint)
+      - name: Run Hadolint(dockerfile lint)
         uses: hadolint/hadolint-action@54c9adbab1582c2ef04b2016b760714a4bfde3cf # v3.1.0
         with:
           dockerfile: dockerfile
