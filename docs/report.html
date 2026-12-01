@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TaskFlow - DevSecOps CI/CD Project Report</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm 18mm 16mm; }
+  :root {
+    --ink: #1c2230; --muted: #5d6677; --line: #dfe3ea; --soft: #f4f6f9;
+    --accent: #2457c5; --accent-soft: #e8eefb; --ok: #1f8a4c; --ok-soft: #e5f5ec;
+    --warn: #b36b00; --warn-soft: #fdf1de; --bad: #c0392b; --bad-soft: #fbe7e5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; color: var(--ink); background: #fff;
+         font: 10.5pt/1.5 "Segoe UI", system-ui, -apple-system, Roboto, sans-serif; }
+  h1 { font-size: 20pt; margin: 0 0 6px; color: var(--accent); break-before: page; }
+  h1.nobreak { break-before: auto; }
+  h2 { font-size: 13.5pt; margin: 22px 0 6px; padding-bottom: 3px; border-bottom: 1px solid var(--line); break-after: avoid; }
+  h3 { font-size: 11.5pt; margin: 16px 0 4px; break-after: avoid; }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0; padding-left: 20px; }
+  li { margin: 2px 0; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 9pt; background: var(--soft);
+         padding: 1px 4px; border-radius: 3px; }
+  pre { font-family: Consolas, "Cascadia Mono", monospace; font-size: 8.4pt; line-height: 1.4;
+        background: #f6f8fa; border: 1px solid var(--line); border-left: 3px solid var(--accent);
+        border-radius: 4px; padding: 8px 10px; margin: 8px 0; white-space: pre-wrap; break-inside: avoid; }
+  table { width: 100%; border-collapse: collapse; margin: 8px 0 10px; font-size: 9.4pt; break-inside: avoid; }
+  th, td { border: 1px solid var(--line); padding: 5px 7px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); font-weight: 600; }
+  .lead { font-size: 11pt; color: var(--muted); margin-bottom: 10px; }
+  .box { border: 1px solid var(--line); border-radius: 6px; padding: 8px 12px; margin: 10px 0; break-inside: avoid; }
+  .box.info { background: var(--accent-soft); border-color: #c9d7f5; }
+  .box.ok { background: var(--ok-soft); border-color: #bfe3cd; }
+  .box.warn { background: var(--warn-soft); border-color: #f1d3a3; }
+  .box b.t { display: block; margin-bottom: 2px; }
+  .tag { display: inline-block; font-size: 8pt; font-weight: 600; padding: 1px 7px; border-radius: 10px;
+         background: var(--accent-soft); color: var(--accent); margin-right: 4px; }
+  .tag.ok { background: var(--ok-soft); color: var(--ok); }
+  .tag.bad { background: var(--bad-soft); color: var(--bad); }
+  .tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .tool { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin: 12px 0; break-inside: avoid; }
+  .tool h3 { margin-top: 0; display: flex; justify-content: space-between; align-items: baseline; }
+  .tool h3 small { font-weight: 400; color: var(--muted); font-size: 9pt; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 2px 10px; font-size: 9.6pt; margin: 4px 0; }
+  .kv b { color: var(--muted); font-weight: 600; }
+  figure { margin: 10px 0; break-inside: avoid; text-align: center; }
+  figure img { max-width: 100%; max-height: 115mm; border: 1px solid var(--line); border-radius: 6px; }
+  figcaption { font-size: 8.8pt; color: var(--muted); margin-top: 4px; }
+  .placeholder { border: 2px dashed #b9c3d3; border-radius: 8px; padding: 26px 12px; color: var(--muted);
+                 background: var(--soft); text-align: center; font-size: 9.5pt; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0; }
+  .stat { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+  .stat .n { font-size: 17pt; font-weight: 700; color: var(--accent); line-height: 1.1; }
+  .stat .l { font-size: 8.6pt; color: var(--muted); }
+  svg text { font-family: "Segoe UI", system-ui, sans-serif; }
+
+  /* Cover */
+  .cover { height: 255mm; display: flex; flex-direction: column; justify-content: space-between; }
+  .cover .band { background: linear-gradient(135deg, #1d3f91, #2f6fed); color: #fff; border-radius: 12px; padding: 34px 32px; }
+  .cover .band .kicker { letter-spacing: 2px; text-transform: uppercase; font-size: 9pt; opacity: .85; }
+  .cover .band h1 { color: #fff; font-size: 30pt; margin: 8px 0 6px; break-before: auto; }
+  .cover .band p { font-size: 12pt; opacity: .95; margin: 0; }
+  .cover .meta { font-size: 10.5pt; }
+  .cover .meta td { border: 0; padding: 3px 10px 3px 0; }
+  .cover .meta td:first-child { color: var(--muted); width: 140px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 18px; }
+  .chips span { background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.35); padding: 3px 10px; border-radius: 14px; font-size: 9pt; }
+
+  .toc ol { columns: 2; column-gap: 28px; padding-left: 18px; }
+  .toc li { margin: 3px 0; break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<section class="cover">
+  <div class="band">
+    <div class="kicker">DevSecOps · Final project</div>
+    <h1>TaskFlow</h1>
+    <p>A secure CI/CD pipeline for a containerised Spring Boot application: security checks at every step of a single GitHub Actions workflow, and monitoring with Prometheus and Grafana.</p>
+    <div class="chips">
+      <span>GitHub Actions</span><span>Docker</span><span>Gitleaks</span><span>Hadolint</span><span>Checkov</span>
+      <span>JUnit + JaCoCo</span><span>SonarCloud</span><span>Trivy</span><span>Syft (SBOM)</span><span>OWASP ZAP</span>
+      <span>Docker Hub</span><span>Cosign</span><span>Prometheus</span><span>Grafana</span>
+    </div>
+  </div>
+  <div>
+    <table class="meta">
+      <tr><td>Student</td><td>______________________________</td></tr>
+      <tr><td>Module</td><td>DevSecOps</td></tr>
+      <tr><td>Supervisor</td><td>______________________________</td></tr>
+      <tr><td>Repository</td><td>github.com/ihebsbaa120/______________________</td></tr>
+      <tr><td>Date</td><td>December 2026</td></tr>
+    </table>
+  </div>
+</section>
+
+<!-- ============================ TOC ============================ -->
+<h1>Contents</h1>
+<div class="toc">
+  <ol>
+    <li>Introduction and objectives</li>
+    <li>From the labs to the project</li>
+    <li>Project structure</li>
+    <li>The application: TaskFlow</li>
+    <li>Security built into the code</li>
+    <li>The Docker image</li>
+    <li>The CI/CD pipeline (ci.yml)</li>
+    <li>Each tool explained</li>
+    <li>Monitoring with Prometheus and Grafana</li>
+    <li>Results</li>
+    <li>Comparison of the security tools</li>
+    <li>How to run the project</li>
+    <li>Conclusion and improvements</li>
+  </ol>
+</div>
+
+<h2>Project at a glance</h2>
+<div class="stats">
+  <div class="stat"><div class="n">1</div><div class="l">workflow file, 1 job, 26 steps</div></div>
+  <div class="stat"><div class="n">14</div><div class="l">tools integrated</div></div>
+  <div class="stat"><div class="n">96.5%</div><div class="l">line coverage (13 tests)</div></div>
+  <div class="stat"><div class="n">0</div><div class="l">vulnerabilities in the final image</div></div>
+</div>
+<div class="stats">
+  <div class="stat"><div class="n">144</div><div class="l">Checkov checks passed</div></div>
+  <div class="stat"><div class="n">67</div><div class="l">OWASP ZAP rules passed, 0 warnings</div></div>
+  <div class="stat"><div class="n">16</div><div class="l">Grafana panels, created automatically</div></div>
+  <div class="stat"><div class="n">4</div><div class="l">Prometheus alert rules</div></div>
+</div>
+
+<!-- ============================ 1 ============================ -->
+<h1>1. Introduction and objectives</h1>
+<p class="lead">DevSecOps means putting security into every step of DevOps instead of checking it once at the end. Security becomes automatic, repeatable and part of everyone's work.</p>
+
+<p>In a classic process, security is tested just before production, often by hand. A problem found that late is expensive: the code goes back to the developers, is fixed and tested again. DevSecOps follows the <b>"shift-left"</b> idea: every security check is moved as early as possible. A problem is found by a tool a few minutes after it is written, and the pipeline <b>refuses to deliver</b> the code until it is fixed.</p>
+
+<h2>Objectives</h2>
+<ol>
+  <li>Build <b>my own application</b>, TaskFlow (a task manager), instead of the demo app from the labs.</li>
+  <li>Keep the <b>same structure as the lab project</b> (<code>dockerfile</code>, <code>monitoring/</code>, <code>.github/workflows/ci.yml</code>) and the same tools: <b>Gitleaks, Trivy, SonarCloud, Docker, Prometheus, Grafana</b>.</li>
+  <li><b>Add new tools</b>: unit tests + coverage (JUnit, JaCoCo), Dockerfile and configuration checks (Hadolint, Checkov), attack testing of the running app (OWASP ZAP), a software bill of materials (Syft) and image signing (Cosign).</li>
+  <li>Keep the <b>whole pipeline in one file and one job</b>, so the full workflow can be read top to bottom and followed step by step in GitHub Actions.</li>
+  <li>Make the pipeline a <b>security gate</b>: it must <i>block</i> a bad delivery, not only produce reports.</li>
+</ol>
+
+<h2>DevSecOps steps covered</h2>
+<svg viewBox="0 0 700 150" width="100%" role="img" aria-label="DevSecOps lifecycle">
+  <defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8a94a6"/></marker></defs>
+  <g font-size="11" text-anchor="middle">
+    <rect x="5" y="20" width="100" height="52" rx="8" fill="#e8eefb" stroke="#2457c5"/><text x="55" y="42" font-weight="600" fill="#1c2230">Code</text><text x="55" y="59" fill="#5d6677" font-size="9">Gitleaks</text>
+    <rect x="120" y="20" width="100" height="52" rx="8" fill="#e8eefb" stroke="#2457c5"/><text x="170" y="42" font-weight="600" fill="#1c2230">Config</text><text x="170" y="59" fill="#5d6677" font-size="9">Hadolint · Checkov</text>
+    <rect x="235" y="20" width="100" height="52" rx="8" fill="#e8eefb" stroke="#2457c5"/><text x="285" y="42" font-weight="600" fill="#1c2230">Build &amp; test</text><text x="285" y="59" fill="#5d6677" font-size="9">JUnit · JaCoCo · Sonar</text>
+    <rect x="350" y="20" width="100" height="52" rx="8" fill="#e8eefb" stroke="#2457c5"/><text x="400" y="42" font-weight="600" fill="#1c2230">Image</text><text x="400" y="59" fill="#5d6677" font-size="9">Docker · Trivy · Syft</text>
+    <rect x="465" y="20" width="100" height="52" rx="8" fill="#e8eefb" stroke="#2457c5"/><text x="515" y="42" font-weight="600" fill="#1c2230">Run &amp; attack</text><text x="515" y="59" fill="#5d6677" font-size="9">OWASP ZAP</text>
+    <rect x="580" y="20" width="115" height="52" rx="8" fill="#e8eefb" stroke="#2457c5"/><text x="637" y="42" font-weight="600" fill="#1c2230">Publish</text><text x="637" y="59" fill="#5d6677" font-size="9">Docker Hub · Cosign</text>
+    <g stroke="#8a94a6" stroke-width="1.5" marker-end="url(#ar)">
+      <line x1="105" y1="46" x2="118" y2="46"/><line x1="220" y1="46" x2="233" y2="46"/><line x1="335" y1="46" x2="348" y2="46"/><line x1="450" y1="46" x2="463" y2="46"/><line x1="565" y1="46" x2="578" y2="46"/>
+    </g>
+    <rect x="235" y="100" width="230" height="40" rx="8" fill="#e5f5ec" stroke="#1f8a4c"/>
+    <text x="350" y="118" font-weight="600" fill="#1c2230">Monitor</text><text x="350" y="132" fill="#5d6677" font-size="9">Prometheus · Grafana · alert rules</text>
+    <path d="M637 72 V120 H467" fill="none" stroke="#8a94a6" stroke-width="1.5" marker-end="url(#ar)"/>
+    <path d="M233 120 H55 V74" fill="none" stroke="#8a94a6" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+    <text x="140" y="113" fill="#5d6677" font-size="9">feedback to developers</text>
+  </g>
+</svg>
+
+<!-- ============================ 2 ============================ -->
+<h1>2. From the labs to the project</h1>
+<p class="lead">The project keeps everything from the labs and adds what was missing for the pipeline to be really secure.</p>
+
+<table>
+  <tr><th style="width:22%">Area</th><th style="width:37%">Labs</th><th>This project</th></tr>
+  <tr><td>Application</td><td>"Hello" demo, one class, no tests</td><td>TaskFlow: REST API, web page, PostgreSQL, validation, error handling, security headers, 13 tests</td></tr>
+  <tr><td>Pipeline</td><td>One <code>ci.yml</code>, one job, 15 steps</td><td>Same: one <code>ci.yml</code>, one job <code>build-and-deploy</code>, with all the new tools added as steps</td></tr>
+  <tr><td>Secret scanning</td><td>Gitleaks (failed until <code>GITHUB_TOKEN</code> was added)</td><td>Gitleaks on the full Git history</td></tr>
+  <tr><td>Dockerfile / config</td><td>Not checked (Sonar found a root user)</td><td><b>Hadolint + Checkov</b></td></tr>
+  <tr><td>Tests &amp; coverage</td><td>No tests, 0% coverage in SonarCloud</td><td><b>JUnit + JaCoCo</b>: 96.5% coverage sent to SonarCloud</td></tr>
+  <tr><td>SonarCloud</td><td>Quality Gate failed but the pipeline stayed green</td><td><code>sonar.qualitygate.wait=true</code>: a failed gate stops the pipeline</td></tr>
+  <tr><td>Trivy</td><td>Report only (<code>exit-code: 0</code>)</td><td>Dependencies + image; <b>blocks</b> CRITICAL/HIGH CVEs that have a fix</td></tr>
+  <tr><td>Supply chain</td><td>Actions used by tag (<code>@v4</code>, <code>@master</code>), flagged by Sonar</td><td>Actions pinned to commit SHAs, <b>SBOM (Syft)</b>, <b>image signing (Cosign)</b></td></tr>
+  <tr><td>Testing the running app</td><td>Only a <code>curl</code></td><td><b>OWASP ZAP</b> scan of the running app + database</td></tr>
+  <tr><td>Docker image</td><td>Runs as root, Ubuntu JRE</td><td>Non-root user, Alpine JRE, security patches, health check</td></tr>
+  <tr><td>Passwords</td><td>Grafana password <code>admin</code> written in the compose file</td><td>All passwords in an ignored <code>.env</code> file; random passwords in CI</td></tr>
+  <tr><td>Monitoring</td><td>Data source and dashboard added by hand; <code>prometheus.yml</code> empty at first</td><td>Data source, dashboard and alert rules <b>created automatically</b> from files</td></tr>
+  <tr><td>Actuator</td><td><code>exposure.include=*</code> (exposes env, heapdump...)</td><td>Only <code>health, info, prometheus, metrics</code></td></tr>
+</table>
+
+<!-- ============================ 3 ============================ -->
+<h1>3. Project structure</h1>
+<p class="lead">The project follows the same layout as the lab project, with a few extra files for the new tools.</p>
+
+<pre>DevSecOps project/
+├── .github/
+│   └── workflows/
+│       └── ci.yml                  ← the whole CI/CD pipeline (one job)
+├── dockerfile                      ← how the Docker image is built
+├── pom.xml                         ← Maven: dependencies + JaCoCo
+├── monitoring/
+│   ├── docker-compose.yml          ← app + PostgreSQL + Prometheus + Grafana
+│   ├── prometheus.yml              ← what Prometheus collects
+│   ├── alert-rules.yml             ← when Prometheus raises an alert
+│   ├── .env.example                ← password template (.env is never committed)
+│   └── grafana/                    ← data source + dashboard created automatically
+├── src/
+│   ├── main/java/com/devsecops/taskflow/   ← the application
+│   ├── main/resources/
+│   │   ├── application.properties
+│   │   └── static/                 ← web page (index.html, style.css, app.js)
+│   └── test/java/...               ← 13 unit tests
+├── .checkov.yml                    ← Checkov settings
+├── .zap/rules.tsv                  ← OWASP ZAP: accepted alerts with the reason
+├── .dockerignore, .gitignore, .gitattributes
+├── README.md
+└── docs/                           ← this report</pre>
+
+<table>
+  <tr><th style="width:34%">Lab file</th><th>In this project</th></tr>
+  <tr><td><code>.github/workflows/ci.yml</code></td><td>Same name, same single job <code>build-and-deploy</code>, more steps</td></tr>
+  <tr><td><code>dockerfile</code></td><td>Same name; multi-stage, non-root, health check</td></tr>
+  <tr><td><code>monitoring/docker-compose.yml</code></td><td>Now also starts the app and its database</td></tr>
+  <tr><td><code>monitoring/prometheus.yml</code></td><td>Scrapes the app by its service name + loads alert rules</td></tr>
+  <tr><td><code>pom.xml</code>, <code>src/</code></td><td>The TaskFlow app + tests + JaCoCo</td></tr>
+</table>
+
+<!-- ============================ 4 ============================ -->
+<h1>4. The application: TaskFlow</h1>
+<p class="lead">TaskFlow is a small but complete task manager. It has what a real service has: a web page, a REST API, a database, validation, error handling and metrics.</p>
+
+<h2>Features</h2>
+<ul>
+  <li>Create a task with a title, an optional description and a priority (low, medium, high).</li>
+  <li>Mark a task as done or not done (the completion date is saved).</li>
+  <li>Delete a task; filter the list (all, open, done); counters for open, done and high-priority tasks.</li>
+</ul>
+
+<figure>
+  <img src="img/taskflow-ui.png" alt="TaskFlow web page">
+  <figcaption>Figure 1 - TaskFlow web page, running in Docker with PostgreSQL</figcaption>
+</figure>
+
+<h2>Technologies</h2>
+<table>
+  <tr><th style="width:26%">Part</th><th>Technology</th></tr>
+  <tr><td>Language / framework</td><td>Java 21, Spring Boot 4.1.3</td></tr>
+  <tr><td>API</td><td>Spring Web (REST, JSON), Bean Validation</td></tr>
+  <tr><td>Database</td><td>Spring Data JPA; PostgreSQL 16 in Docker, H2 (in memory) for tests and <code>mvn spring-boot:run</code></td></tr>
+  <tr><td>Web page</td><td>HTML, CSS and JavaScript served by Spring Boot (no framework, nothing loaded from the internet)</td></tr>
+  <tr><td>Monitoring</td><td>Spring Boot Actuator + Micrometer (Prometheus format)</td></tr>
+  <tr><td>Tests</td><td>JUnit 5, MockMvc, JaCoCo</td></tr>
+</table>
+
+<h2>Classes</h2>
+<table>
+  <tr><th style="width:30%">Class</th><th>Role</th></tr>
+  <tr><td><code>TaskflowApplication</code></td><td>Starts the application</td></tr>
+  <tr><td><code>Task</code></td><td>A task, saved in the <code>tasks</code> table</td></tr>
+  <tr><td><code>TaskRequest</code></td><td>What a client is allowed to send, with validation rules</td></tr>
+  <tr><td><code>TaskRepository</code></td><td>Reads and writes tasks in the database</td></tr>
+  <tr><td><code>TaskService</code></td><td>Business logic + custom metrics for Grafana</td></tr>
+  <tr><td><code>TaskController</code></td><td>The REST endpoints <code>/api/tasks</code></td></tr>
+  <tr><td><code>TaskNotFoundException</code></td><td>Error when a task does not exist (HTTP 404)</td></tr>
+  <tr><td><code>ApiExceptionHandler</code></td><td>Turns errors into clean JSON answers, without technical details</td></tr>
+  <tr><td><code>SecurityHeadersFilter</code></td><td>Adds security headers to every HTTP response</td></tr>
+</table>
+
+<h2>REST API</h2>
+<table>
+  <tr><th style="width:12%">Method</th><th style="width:24%">Path</th><th>What it does</th><th style="width:22%">Answers</th></tr>
+  <tr><td>GET</td><td><code>/api/tasks</code></td><td>List all tasks</td><td>200</td></tr>
+  <tr><td>GET</td><td><code>/api/tasks/{id}</code></td><td>Get one task</td><td>200, 404, 400</td></tr>
+  <tr><td>POST</td><td><code>/api/tasks</code></td><td>Create a task: <code>{"title","description","priority"}</code></td><td>201, 400</td></tr>
+  <tr><td>PUT</td><td><code>/api/tasks/{id}</code></td><td>Change a task (including <code>"done": true/false</code>)</td><td>200, 400, 404</td></tr>
+  <tr><td>DELETE</td><td><code>/api/tasks/{id}</code></td><td>Delete a task</td><td>204, 404</td></tr>
+  <tr><td>GET</td><td><code>/actuator/health</code>, <code>/actuator/prometheus</code></td><td>Health check and metrics</td><td>200</td></tr>
+</table>
+
+<h2>How the containers work together</h2>
+<svg viewBox="0 0 700 250" width="100%" role="img" aria-label="Runtime architecture">
+  <defs><marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d6677"/></marker></defs>
+  <g font-size="11">
+    <rect x="10" y="95" width="95" height="50" rx="8" fill="#fff" stroke="#5d6677"/>
+    <text x="57" y="117" text-anchor="middle" font-weight="600">Browser /</text><text x="57" y="132" text-anchor="middle" font-weight="600">API client</text>
+    <text x="57" y="86" text-anchor="middle" font-size="9" fill="#5d6677">HTTP :8080</text>
+    <rect x="140" y="20" width="330" height="110" rx="10" fill="#f4f6f9" stroke="#b9c3d3" stroke-dasharray="5 3"/>
+    <text x="150" y="38" fill="#5d6677" font-size="10">Docker network "backend"</text>
+    <rect x="160" y="55" width="140" height="60" rx="8" fill="#e8eefb" stroke="#2457c5"/>
+    <text x="230" y="78" text-anchor="middle" font-weight="600">taskflow-app</text><text x="230" y="94" text-anchor="middle" font-size="9.5" fill="#5d6677">Spring Boot :8080</text><text x="230" y="107" text-anchor="middle" font-size="9" fill="#5d6677">non-root, read-only</text>
+    <rect x="330" y="55" width="125" height="60" rx="8" fill="#e8eefb" stroke="#2457c5"/>
+    <text x="392" y="80" text-anchor="middle" font-weight="600">taskflow-db</text><text x="392" y="96" text-anchor="middle" font-size="9.5" fill="#5d6677">PostgreSQL 16</text><text x="392" y="108" text-anchor="middle" font-size="9" fill="#5d6677">no public port</text>
+    <line x1="300" y1="85" x2="328" y2="85" stroke="#5d6677" stroke-width="1.5" marker-end="url(#ar2)"/>
+    <rect x="140" y="150" width="550" height="90" rx="10" fill="#e5f5ec" stroke="#9fd3b4" stroke-dasharray="5 3"/>
+    <text x="680" y="168" text-anchor="end" fill="#5d6677" font-size="10">Docker network "monitoring"</text>
+    <rect x="300" y="175" width="160" height="55" rx="8" fill="#fff" stroke="#1f8a4c"/>
+    <text x="380" y="198" text-anchor="middle" font-weight="600">Prometheus :9090</text><text x="380" y="214" text-anchor="middle" font-size="9.5" fill="#5d6677">every 15 s + alert rules</text>
+    <rect x="510" y="175" width="160" height="55" rx="8" fill="#fff" stroke="#1f8a4c"/>
+    <text x="590" y="198" text-anchor="middle" font-weight="600">Grafana :3001</text><text x="590" y="214" text-anchor="middle" font-size="9.5" fill="#5d6677">TaskFlow dashboard</text>
+    <line x1="462" y1="202" x2="508" y2="202" stroke="#5d6677" stroke-width="1.5" marker-end="url(#ar2)"/>
+    <path d="M300 200 H230 V117" fill="none" stroke="#5d6677" stroke-width="1.5" marker-end="url(#ar2)"/>
+    <text x="236" y="143" font-size="9" fill="#5d6677">GET /actuator/prometheus</text>
+    <line x1="105" y1="115" x2="158" y2="95" stroke="#5d6677" stroke-width="1.5" marker-end="url(#ar2)"/>
+  </g>
+</svg>
+<p>The database is only on the <code>backend</code> network and has no port open on the computer, so Prometheus, Grafana or anyone outside cannot reach it. Only the app is on both networks. This <b>network separation</b> limits what an attacker could reach if one container were hacked.</p>
+
+<!-- ============================ 5 ============================ -->
+<h1>5. Security built into the code</h1>
+<p class="lead">Scanners find problems, but the first protection is the code itself. These measures were written into TaskFlow from the start; the scanners then confirmed they work.</p>
+
+<table>
+  <tr><th style="width:24%">Measure</th><th>How</th><th style="width:22%">Protects against</th></tr>
+  <tr><td>Input validation</td><td><code>@NotBlank</code> and <code>@Size</code> in <code>TaskRequest</code> (title &le; 120, description &le; 1000 characters). Bad input → HTTP 400.</td><td>Injection, abuse, crashes</td></tr>
+  <tr><td>Separate request object</td><td>Clients send a <code>TaskRequest</code>, not the <code>Task</code> itself, so they cannot change <code>id</code> or <code>createdAt</code>.</td><td>Mass assignment</td></tr>
+  <tr><td>No SQL written by hand</td><td>All database access uses Spring Data JPA (parameterised queries).</td><td>SQL injection</td></tr>
+  <tr><td>Safe display</td><td><code>app.js</code> uses <code>textContent</code>, never <code>innerHTML</code>. Tested with the title <code>&lt;img src=x onerror=alert(1)&gt;</code>: it is shown as text and not executed.</td><td>XSS</td></tr>
+  <tr><td>Security headers</td><td><code>SecurityHeadersFilter</code>: Content-Security-Policy, <code>X-Frame-Options: DENY</code>, <code>X-Content-Type-Options: nosniff</code>, Referrer-Policy, Permissions-Policy, Cross-Origin policies, <code>Cache-Control: no-store</code>.</td><td>XSS, clickjacking, data leaks</td></tr>
+  <tr><td>Clean errors</td><td>JSON errors without stack traces (<code>server.error.include-stacktrace=never</code>).</td><td>Information leaks</td></tr>
+  <tr><td>Limited Actuator</td><td>Only <code>health, info, prometheus, metrics</code>. <code>/actuator/env</code> and <code>/actuator/heapdump</code> return 404 (checked by a test).</td><td>Leak of configuration and secrets</td></tr>
+  <tr><td>No passwords in code</td><td>The database password comes from an environment variable.</td><td>Leaked credentials</td></tr>
+</table>
+
+<h2>Unit tests (13)</h2>
+<div class="grid2">
+<table>
+  <tr><th>TaskControllerTest (9)</th></tr>
+  <tr><td>create and list · default priority · empty title refused · title too long refused · broken JSON refused · mark done and back · delete · unknown task → 404 · id that is not a number → 400</td></tr>
+</table>
+<table>
+  <tr><th>SecurityAndMonitoringTest (4)</th></tr>
+  <tr><td>security headers present · web page served · health UP and Prometheus metrics present · sensitive Actuator endpoints hidden</td></tr>
+</table>
+</div>
+<p>Security tests are important: if someone sets <code>exposure.include=*</code> again by mistake, a test fails and the pipeline stops.</p>
+
+<!-- ============================ 6 ============================ -->
+<h1>6. The Docker image</h1>
+<p class="lead">The application is delivered as a Docker image. This image is what gets scanned, tested, signed and deployed, so it must be small and hardened.</p>
+
+<h2>dockerfile</h2>
+<pre># Stage 1: build the jar
+FROM maven:3.9-eclipse-temurin-21 AS build
+WORKDIR /build
+COPY pom.xml .
+RUN mvn -B -q dependency:go-offline          # dependencies cached in their own layer
+COPY src ./src
+RUN mvn -B -q package -DskipTests
+
+# Stage 2: small runtime image
+FROM eclipse-temurin:21-jre-alpine            # Java runtime only: no compiler, no Maven
+WORKDIR /app
+RUN apk upgrade --no-cache                    # latest security patches
+RUN addgroup -S -g 10001 taskflow &amp;&amp; adduser -S -u 10001 -G taskflow -H -s /sbin/nologin taskflow
+COPY --from=build --chown=10001:10001 /build/target/taskflow.jar app.jar
+USER 10001:10001                              # never run as root
+EXPOSE 8080
+HEALTHCHECK --interval=15s --timeout=3s --start-period=40s --retries=3 \
+  CMD ["wget", "-q", "--spider", "http://localhost:8080/actuator/health/liveness"]
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "-jar", "/app/app.jar"]</pre>
+
+<table>
+  <tr><th style="width:28%">Choice</th><th>Why</th></tr>
+  <tr><td>Two stages</td><td>Maven, the JDK and the source code stay in the first stage. The final image only has the Java runtime and the jar: fewer packages, fewer vulnerabilities.</td></tr>
+  <tr><td>Alpine base image</td><td>Very small Linux. Fixed version tag (<code>21-jre-alpine</code>), never <code>latest</code>.</td></tr>
+  <tr><td><code>apk upgrade</code></td><td>Installs security fixes that are not yet in the official base image. Added after Trivy found an OpenSSL vulnerability (see section 8).</td></tr>
+  <tr><td>Non-root user (UID 10001)</td><td>If the app is hacked, the attacker is not root in the container. Fixes Sonar rule <i>docker:S6471</i> from the lab.</td></tr>
+  <tr><td>HEALTHCHECK</td><td>Docker sees when the app stops answering and marks the container "unhealthy".</td></tr>
+  <tr><td><code>.dockerignore</code></td><td><code>.git</code>, <code>.env</code>, <code>target</code> and the docs are never copied into the image.</td></tr>
+</table>
+
+<h2>Hardening in docker-compose.yml</h2>
+<pre>  app:
+    build: { context: .., dockerfile: dockerfile }
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/taskflow
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}   # from .env
+    depends_on:
+      db: { condition: service_healthy }     # wait until PostgreSQL is ready
+    read_only: true                          # files in the container cannot be changed
+    security_opt: [ no-new-privileges:true ] # no privilege escalation
+    cap_drop: [ ALL ]                        # no special Linux rights
+    mem_limit: 512m                          # limits the damage of a memory leak or DoS</pre>
+<div class="box info"><b class="t">Passwords</b>Passwords are in <code>monitoring/.env</code>, which is listed in <code>.gitignore</code>. Only <code>.env.example</code> (with fake values) is in Git. With <code>:?</code>, Docker Compose refuses to start if a password is missing, so it never falls back to a weak default. In the pipeline, new random passwords are created with <code>openssl rand</code> on every run.</div>
+
+<!-- ============================ 7 ============================ -->
+<h1>7. The CI/CD pipeline (ci.yml)</h1>
+<p class="lead">The whole pipeline is in <code>.github/workflows/ci.yml</code>: one workflow, one job (<code>build-and-deploy</code>), like in the lab. In GitHub Actions, every step appears in order on one page, so the full process can be followed from top to bottom.</p>
+
+<h2>When it runs</h2>
+<pre>on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+permissions:
+  contents: read      # the workflow can only read the code
+  id-token: write     # lets Cosign sign the image without a private key</pre>
+
+<h2>The steps, in order</h2>
+<svg viewBox="0 0 700 300" width="100%" role="img" aria-label="Pipeline steps">
+  <defs><marker id="ar3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5d6677"/></marker></defs>
+  <g font-size="10">
+    <rect x="5" y="10" width="690" height="22" rx="6" fill="#f4f6f9" stroke="#b9c3d3"/>
+    <text x="350" y="25" text-anchor="middle" font-weight="600">job: build-and-deploy  (ubuntu-latest)</text>
+
+    <rect x="5" y="45" width="220" height="70" rx="8" fill="#e8eefb" stroke="#2457c5"/>
+    <text x="15" y="62" font-weight="600">1. Secrets</text><text x="15" y="78" fill="#5d6677">Checkout · JDK 21</text><text x="15" y="92" fill="#5d6677">Gitleaks</text>
+    <rect x="240" y="45" width="220" height="70" rx="8" fill="#e8eefb" stroke="#2457c5"/>
+    <text x="250" y="62" font-weight="600">2. Dockerfile &amp; configuration</text><text x="250" y="78" fill="#5d6677">Hadolint</text><text x="250" y="92" fill="#5d6677">Checkov</text>
+    <rect x="475" y="45" width="220" height="70" rx="8" fill="#e8eefb" stroke="#2457c5"/>
+    <text x="485" y="62" font-weight="600">3. Build, tests &amp; code analysis</text><text x="485" y="78" fill="#5d6677">mvn verify (JUnit + JaCoCo)</text><text x="485" y="92" fill="#5d6677">SonarCloud + Quality Gate</text>
+
+    <rect x="5" y="135" width="220" height="70" rx="8" fill="#e8eefb" stroke="#2457c5"/>
+    <text x="15" y="152" font-weight="600">4. Docker image</text><text x="15" y="168" fill="#5d6677">docker build</text><text x="15" y="182" fill="#5d6677">Trivy (dependencies + image) · Syft SBOM</text>
+    <rect x="240" y="135" width="220" height="70" rx="8" fill="#e8eefb" stroke="#2457c5"/>
+    <text x="250" y="152" font-weight="600">5. Test the running app</text><text x="250" y="168" fill="#5d6677">Start app + PostgreSQL</text><text x="250" y="182" fill="#5d6677">OWASP ZAP · stop · upload reports</text>
+    <rect x="475" y="135" width="220" height="70" rx="8" fill="#e5f5ec" stroke="#1f8a4c"/>
+    <text x="485" y="152" font-weight="600">6. Publish</text><text x="485" y="168" fill="#5d6677">Docker Hub login + push</text><text x="485" y="182" fill="#5d6677">Cosign sign + SBOM attestation</text>
+
+    <g stroke="#5d6677" stroke-width="1.5" fill="none" marker-end="url(#ar3)">
+      <line x1="225" y1="80" x2="238" y2="80"/><line x1="460" y1="80" x2="473" y2="80"/>
+      <path d="M585 115 V125 H115 V133"/>
+      <line x1="225" y1="170" x2="238" y2="170"/><line x1="460" y1="170" x2="473" y2="170"/>
+    </g>
+    <text x="585" y="218" text-anchor="middle" font-size="9" fill="#1f8a4c">only on push to main (never from a pull request)</text>
+
+    <rect x="5" y="235" width="690" height="55" rx="8" fill="#fdf1de" stroke="#f1d3a3"/>
+    <text x="350" y="255" text-anchor="middle" font-weight="600">Every check is a gate: when a step fails, the following steps do not run and nothing is published.</text>
+    <text x="350" y="272" text-anchor="middle" font-size="9" fill="#5d6677">Fast checks (secrets, configuration) come first, so obvious problems are reported in seconds, before the slow build.</text>
+    <text x="350" y="284" text-anchor="middle" font-size="9" fill="#5d6677">"Stop the application" and "Upload reports" use if: always() so they also run after a failure.</text>
+  </g>
+</svg>
+
+<table>
+  <tr><th style="width:5%">#</th><th style="width:33%">Step name in GitHub Actions</th><th>What it does</th><th style="width:13%">Blocks?</th></tr>
+  <tr><td>1</td><td>Checkout repository</td><td>Downloads the code with the full history (<code>fetch-depth: 0</code>)</td><td>-</td></tr>
+  <tr><td>2</td><td>Set up JDK 21</td><td>Installs Java and caches Maven dependencies</td><td>-</td></tr>
+  <tr><td>3</td><td>Run Gitleaks scan</td><td>Looks for secrets in the code and the history</td><td><span class="tag bad">yes</span></td></tr>
+  <tr><td>4</td><td>Run Hadolint (dockerfile lint)</td><td>Checks the dockerfile against best practices</td><td><span class="tag bad">yes</span></td></tr>
+  <tr><td>5</td><td>Run Checkov (IaC scan)</td><td>Checks the dockerfile, the workflow and all files</td><td><span class="tag bad">yes</span></td></tr>
+  <tr><td>6</td><td>Build and test with Maven</td><td>Compiles, runs the 13 tests, measures coverage</td><td><span class="tag bad">yes</span></td></tr>
+  <tr><td>7</td><td>SonarCloud scan</td><td>Code analysis + waits for the Quality Gate</td><td><span class="tag bad">yes</span></td></tr>
+  <tr><td>8</td><td>Build Docker image</td><td><code>docker build -t taskflow:latest -f dockerfile .</code></td><td><span class="tag bad">yes</span></td></tr>
+  <tr><td>9</td><td>Scan dependencies with Trivy</td><td>Report of CVEs in the Maven libraries</td><td>no (report)</td></tr>
+  <tr><td>10</td><td>Scan Docker image with Trivy</td><td>Stops on a CRITICAL/HIGH CVE that has a fix</td><td><span class="tag bad">yes</span></td></tr>
+  <tr><td>11</td><td>Generate SBOM with Syft</td><td>List of every package in the image</td><td>-</td></tr>
+  <tr><td>12</td><td>Test Docker image locally</td><td>Starts app + PostgreSQL, checks health, creates a task</td><td><span class="tag bad">yes</span></td></tr>
+  <tr><td>13</td><td>Run OWASP ZAP scan</td><td>Scans the running app for security problems</td><td><span class="tag bad">yes</span></td></tr>
+  <tr><td>14</td><td>Stop the application</td><td>Removes the test containers (always runs)</td><td>-</td></tr>
+  <tr><td>15</td><td>Upload reports</td><td>JaCoCo, test results, Trivy report and SBOM as a downloadable artifact (always runs)</td><td>-</td></tr>
+  <tr><td>16</td><td>Login to Docker Hub</td><td>Only on push to <code>main</code></td><td>-</td></tr>
+  <tr><td>17</td><td>Push Docker image</td><td>Pushes <code>&lt;user&gt;/taskflow:latest</code></td><td>-</td></tr>
+  <tr><td>18-19</td><td>Install Cosign / Sign Docker image</td><td>Signs the pushed image and attaches the SBOM</td><td>-</td></tr>
+</table>
+
+<h2>Good practices used in the workflow</h2>
+<table>
+  <tr><th style="width:28%">Practice</th><th>Explanation</th></tr>
+  <tr><td>Least privilege</td><td>The workflow only gets <code>contents: read</code> and <code>id-token: write</code> (for Cosign). It cannot push code or change the repository.</td></tr>
+  <tr><td>Actions pinned to a SHA</td><td>Example: <code>actions/checkout@11d5960…  # v4</code> instead of <code>@v4</code>. A tag can be moved to malicious code if an action is hacked; a SHA cannot. This fixes the 4 <i>githubactions:S7637</i> vulnerabilities SonarCloud found in the lab.</td></tr>
+  <tr><td>Secrets</td><td>Tokens are GitHub secrets (<code>${{ secrets.X }}</code>), never written in the file. GitHub hides them in the logs (<code>***</code>).</td></tr>
+  <tr><td>No publishing from pull requests</td><td>Publishing steps use <code>if: github.event_name == 'push'</code>. Code from a pull request is tested but can never reach Docker Hub.</td></tr>
+  <tr><td>Same image everywhere</td><td>The image scanned by Trivy is the same one tested by ZAP and pushed to Docker Hub.</td></tr>
+</table>
+
+<!-- ============================ 8 ============================ -->
+<h1>8. Each tool explained</h1>
+<p class="lead">For each tool: what it is, why it is in the pipeline, how it is set up and when it stops the pipeline. <span class="tag ok">NEW</span> = not in the labs.</p>
+
+<div class="tool">
+  <h3>Git and commit messages <small>version control</small></h3>
+  <p>Every change goes through Git and GitHub, so we know who changed what, when and why. Commit messages follow the convention from the lab: <code>feat:</code>, <code>fix:</code>, <code>test:</code>, <code>chore:</code>, <code>docs:</code>.</p>
+</div>
+
+<div class="tool">
+  <h3>1. Gitleaks <small>secret scanning · step 3</small></h3>
+  <div class="kv"><b>What</b><span>Searches the files and the whole Git history for secrets: API keys, tokens, passwords, private keys.</span>
+  <b>Why</b><span>A secret pushed to GitHub is compromised, even if it is deleted later, because it stays in the history. Example: the Lab 3 PDF itself contained a real-looking SonarCloud token.</span>
+  <b>Setup</b><span><code>fetch-depth: 0</code> to get the whole history; <code>GITHUB_TOKEN</code> given to the action (without it, the action failed in the lab).</span>
+  <b>Blocks</b><span>When a secret is found. <span class="tag ok">Result: no leaks</span></span></div>
+</div>
+
+<div class="tool">
+  <h3>2. Hadolint <span class="tag ok">NEW</span> <small>dockerfile linter · step 4</small></h3>
+  <div class="kv"><b>What</b><span>Checks the <code>dockerfile</code> against best practices (and checks the shell commands inside it).</span>
+  <b>Why</b><span>Many container weaknesses come from the dockerfile: running as root, <code>latest</code> tags, bad commands.</span>
+  <b>Setup</b><span><code>dockerfile: dockerfile</code>, <code>failure-threshold: warning</code>.</span>
+  <b>Blocks</b><span>On any warning.</span></div>
+  <p><b>Found during the project:</b> DL3025 (HEALTHCHECK must use JSON format) and DL3066 (user ID must be a number). Both fixed. <span class="tag ok">Result: 0 problems</span></p>
+</div>
+
+<div class="tool">
+  <h3>3. Checkov <span class="tag ok">NEW</span> <small>configuration scanner · step 5</small></h3>
+  <div class="kv"><b>What</b><span>A "policy as code" scanner with more than 1000 rules for Dockerfiles, GitHub Actions, Kubernetes, Terraform...</span>
+  <b>Why</b><span>Infrastructure files are code too and can be badly configured. Checkov checks for example that the image has a USER and a HEALTHCHECK, that the workflow does not have too many permissions and that no password is written in any file.</span>
+  <b>Setup</b><span><code>framework: dockerfile,github_actions,secrets</code>; settings in <code>.checkov.yml</code>, where any accepted risk must be written with a reason (none today).</span>
+  <b>Blocks</b><span>On any failed check. <span class="tag ok">Result: 144 passed, 0 failed</span></span></div>
+</div>
+
+<div class="tool">
+  <h3>4. Maven + JUnit 5 + JaCoCo <span class="tag ok">NEW</span> <small>build, tests, coverage · step 6</small></h3>
+  <div class="kv"><b>What</b><span>Maven builds the app; JUnit runs the 13 tests; JaCoCo measures which lines the tests run.</span>
+  <b>Why</b><span>Tests prove the app works <i>and</i> that the security measures are still there. Coverage shows how much of the code is tested (it was 0% in the lab).</span>
+  <b>Setup</b><span><code>mvn -B verify</code>; JaCoCo writes <code>target/site/jacoco/jacoco.xml</code>, which SonarCloud reads.</span>
+  <b>Blocks</b><span>If a test fails or the code does not compile. <span class="tag ok">Result: 13/13 tests, 96.5% lines, 83.3% branches</span></span></div>
+</div>
+
+<div class="tool">
+  <h3>5. SonarCloud <small>code analysis (SAST) · step 7</small></h3>
+  <div class="kv"><b>What</b><span>Reads the source code without running it and finds vulnerabilities, security hotspots, bugs, code smells and duplicated code. It also shows test coverage.</span>
+  <b>Why</b><span>It finds problems in <i>my own code</i>. It also checks the workflow and dockerfile (in the lab it found the root user and the unpinned actions).</span>
+  <b>Setup</b><span><code>SonarSource/sonarqube-scan-action</code> (replaces the old <code>sonarcloud-github-action</code>); token given as <code>SONAR_TOKEN</code> (not <code>-Dsonar.login</code>); coverage report path; <b><code>-Dsonar.qualitygate.wait=true</code></b>.</span>
+  <b>Blocks</b><span>When the Quality Gate fails. In the lab the gate failed but the pipeline stayed green; here it stops the pipeline.</span></div>
+  <p><b>Recommended Quality Gate:</b> Security rating A on new and overall code, Reliability A, 100% of hotspots reviewed, coverage &ge; 80% on new code, duplication &le; 3%.</p>
+</div>
+
+<div class="tool">
+  <h3>6. Docker <small>image build · step 8</small></h3>
+  <p>Builds the image from the <code>dockerfile</code> with the tag <code>taskflow:latest</code>. This exact image is then scanned, tested, pushed and signed.</p>
+</div>
+
+<div class="tool">
+  <h3>7. Trivy <small>dependency + image scanning · steps 9-10</small></h3>
+  <div class="kv"><b>What</b><span>Compares every library and Linux package with vulnerability databases (CVEs).</span>
+  <b>Why</b><span>Most of the code in the image is <i>not mine</i>: Spring, Tomcat, Jackson, Java, Alpine. SonarCloud does not check them; Trivy does.</span>
+  <b>Setup</b><span>Step 9: scan of the project dependencies (report). Step 10: scan of the image with <code>severity: CRITICAL,HIGH</code>, <code>ignore-unfixed: true</code>, <code>exit-code: 1</code>, result saved in <code>trivy-report.txt</code>.</span>
+  <b>Blocks</b><span>On a CRITICAL or HIGH vulnerability that has a fix. (Vulnerabilities without a fix do not block, otherwise nothing could ever be delivered.)</span></div>
+  <div class="box warn"><b class="t">Real finding 1: outdated framework</b>
+  The first version used Spring Boot 3.3.0 (the version from the labs). Trivy found:
+  <table style="margin:6px 0">
+    <tr><th>Image</th><th>CRITICAL</th><th>HIGH</th><th>MEDIUM</th><th>Main packages</th></tr>
+    <tr><td>Spring Boot 3.3.0</td><td><span class="tag bad">9</span></td><td><span class="tag bad">37</span></td><td>38</td><td>tomcat-embed-core 10.1.24, spring-webmvc 6.1.8, jackson-databind 2.17.1, postgresql 42.7.3</td></tr>
+    <tr><td>Spring Boot 4.1.3</td><td><span class="tag ok">0</span></td><td><span class="tag ok">0</span></td><td>4</td><td>-</td></tr>
+  </table>
+  All 84 had a fix. One critical Spring MVC flaw is only fixed in Spring Framework 7, so the project was moved to Spring Boot 4.1.3.</div>
+  <div class="box warn"><b class="t">Real finding 2: OpenSSL in the base image</b>
+  A few days later, Trivy blocked the image again: a new HIGH vulnerability in OpenSSL (<code>libssl3</code>, <code>libcrypto3</code>, <code>openssl</code> 3.5.9-r1, fixed in 3.5.9-r2) in the Alpine base image. The official <code>eclipse-temurin</code> image was not updated yet, so <code>RUN apk upgrade --no-cache</code> was added to the dockerfile. Result: <span class="tag ok">0 vulnerabilities of any level</span>. This shows why scanning on every build matters: the code did not change, but the risk did.</div>
+</div>
+
+<div class="tool">
+  <h3>8. Syft: SBOM <span class="tag ok">NEW</span> <small>software bill of materials · step 11</small></h3>
+  <div class="kv"><b>What</b><span>Lists every component of the image (packages, libraries, versions, licences) in the standard format <b>SPDX JSON</b>.</span>
+  <b>Why</b><span>An SBOM is the "ingredient list" of the software. When a new vulnerability is published (like Log4Shell), we can answer "are we affected?" in seconds by searching the SBOM. Many laws now ask for it (US Executive Order 14028, EU Cyber Resilience Act).</span>
+  <b>Output</b><span><code>sbom.spdx.json</code>, uploaded with the reports and attached to the image by Cosign.</span></div>
+</div>
+
+<div class="tool">
+  <h3>9. OWASP ZAP <span class="tag ok">NEW</span> <small>attack testing (DAST) · steps 12-13</small></h3>
+  <div class="kv"><b>What</b><span>The OWASP Zed Attack Proxy tests the <i>running</i> application from the outside, like an attacker: it visits every page and endpoint and analyses the requests and answers.</span>
+  <b>Why</b><span>Some problems only exist when the app runs: missing headers, information leaks, bad server configuration. Code analysis cannot see them.</span>
+  <b>Setup</b><span>Step 12 starts the app and PostgreSQL with <code>monitoring/docker-compose.yml</code> and creates a task. Step 13 runs the <b>baseline scan</b> on <code>http://localhost:8080</code> with <code>fail_action: true</code>. <code>.zap/rules.tsv</code> lists the accepted alerts with the reason.</span>
+  <b>Blocks</b><span>On any warning not listed in <code>rules.tsv</code>.</span></div>
+  <table>
+    <tr><th>Alert found</th><th>Decision</th></tr>
+    <tr><td>Cross-Origin-Embedder-Policy header missing</td><td><span class="tag ok">fixed</span> header added in <code>SecurityHeadersFilter</code></td></tr>
+    <tr><td>Suspicious comment in JavaScript</td><td><span class="tag ok">fixed</span> comment rewritten</td></tr>
+    <tr><td>User controllable HTML attribute</td><td><span class="tag warn">accepted</span> false positive: the page never shows URL parameters</td></tr>
+    <tr><td>Modern web application, Sec-Fetch-Dest missing, Non-storable content</td><td><span class="tag warn">accepted</span> information only</td></tr>
+  </table>
+  <p><span class="tag ok">Final result: 0 fail, 0 warning, 67 rules passed</span></p>
+</div>
+
+<div class="tool">
+  <h3>10. Docker Hub <small>image registry · steps 16-17</small></h3>
+  <p>When every check passes on <code>main</code>, the image is tagged <code>&lt;user&gt;/taskflow:latest</code> and pushed. The login uses the secrets <code>DOCKERHUB_USERNAME</code> and <code>DOCKERHUB_TOKEN</code> (an access token, not the account password).</p>
+</div>
+
+<div class="tool">
+  <h3>11. Cosign (Sigstore) <span class="tag ok">NEW</span> <small>image signing · steps 18-19</small></h3>
+  <div class="kv"><b>What</b><span>Signs container images and attaches signed information to them (here: the SBOM).</span>
+  <b>Why</b><span>Anyone with the Docker Hub password could push an image called <code>taskflow</code>. The signature proves the image was built by <i>this</i> pipeline from <i>this</i> repository and was not changed after.</span>
+  <b>Setup</b><span><b>Keyless signing</b>: with <code>id-token: write</code>, GitHub gives the job a temporary identity and Sigstore signs with it. There is no private key to store or to leak. The signature is written in the public Rekor log. The image is signed by its digest (<code>@sha256:…</code>), which cannot change, not by its tag.</span></div>
+</div>
+
+<!-- ============================ 9 ============================ -->
+<h1>9. Monitoring with Prometheus and Grafana</h1>
+<p class="lead">Security does not stop after deployment. Monitoring shows if the app is up, how fast it is and if something strange happens (a spike of errors, memory full), which is often the first sign of an attack or an incident.</p>
+
+<h2>Step 1: the app exposes metrics</h2>
+<pre>management.endpoints.web.exposure.include=health,info,prometheus,metrics
+management.metrics.tags.application=${spring.application.name}      # label application="taskflow"
+management.metrics.distribution.percentiles-histogram.http.server.requests=true</pre>
+<p>Micrometer publishes JVM, CPU, HTTP and database pool metrics at <code>/actuator/prometheus</code>. <code>TaskService</code> also publishes <b>business metrics</b>:</p>
+<table>
+  <tr><th>Metric</th><th>Type</th><th>Meaning</th></tr>
+  <tr><td><code>taskflow_tasks_added_total</code></td><td>counter</td><td>tasks created</td></tr>
+  <tr><td><code>taskflow_tasks_completed_total</code></td><td>counter</td><td>tasks marked as done</td></tr>
+  <tr><td><code>taskflow_tasks_deleted_total</code></td><td>counter</td><td>tasks deleted</td></tr>
+  <tr><td><code>taskflow_tasks_open</code></td><td>gauge</td><td>tasks not done yet</td></tr>
+</table>
+<div class="box info"><b class="t">Lesson learned</b>The first name was <code>taskflow.tasks.created</code>, but Prometheus reserves the word <code>_created</code> and renamed the metric. A test that checks the exact name caught it, and the counter was renamed <code>added</code>.</div>
+
+<h2>Step 2: Prometheus collects the metrics (monitoring/prometheus.yml)</h2>
+<pre>scrape_configs:
+  - job_name: "taskflow"
+    metrics_path: "/actuator/prometheus"
+    static_configs:
+      - targets: ["app:8080"]        # "app" = service name in docker-compose.yml
+rule_files:
+  - /etc/prometheus/alert-rules.yml</pre>
+<p>In the lab, the app ran on the computer and Prometheus in Docker, so it needed <code>host.docker.internal</code>. Now both run in the same Docker Compose, so Prometheus uses the service name <code>app</code>. Four <b>alert rules</b> (<code>monitoring/alert-rules.yml</code>) are checked all the time:</p>
+<table>
+  <tr><th>Alert</th><th>When</th><th>Level</th></tr>
+  <tr><td>TaskflowDown</td><td>the app cannot be reached for 1 minute</td><td>critical</td></tr>
+  <tr><td>HighErrorRate</td><td>more than 5% of requests fail (5xx) for 2 minutes</td><td>warning</td></tr>
+  <tr><td>HighLatency</td><td>95% of requests take more than 500 ms for 5 minutes</td><td>warning</td></tr>
+  <tr><td>HighHeapUsage</td><td>Java memory above 90% for 5 minutes</td><td>warning</td></tr>
+</table>
+<figure>
+  <img src="img/prometheus-targets.png" alt="Prometheus targets">
+  <figcaption>Figure 2 - Prometheus targets: TaskFlow and Prometheus are both UP</figcaption>
+</figure>
+
+<h2>Step 3: Grafana shows the data (configured by files)</h2>
+<p>In the lab, the data source was added by hand and a dashboard was imported by ID. Here it is <b>automatic</b>:</p>
+<ul>
+  <li><code>monitoring/grafana/provisioning/datasources/prometheus.yml</code> creates the Prometheus data source.</li>
+  <li><code>monitoring/grafana/provisioning/dashboards/dashboards.yml</code> loads the dashboards folder.</li>
+  <li><code>monitoring/grafana/dashboards/taskflow.json</code>: a dashboard made for TaskFlow with 16 panels: status, uptime, task counters; requests per second, response time (p50/p95/p99), status codes, error rate; Java memory, CPU, threads, garbage collection and database connections.</li>
+</ul>
+<p>Because it is a file, the dashboard is saved in Git and is the same on every computer. The admin password comes from <code>.env</code> and sign-up is disabled.</p>
+<figure>
+  <div class="placeholder">Add a screenshot of the Grafana dashboard here<br>(http://localhost:3001 → Dashboards → TaskFlow → "TaskFlow - Application Monitoring")</div>
+  <figcaption>Figure 3 - TaskFlow Grafana dashboard</figcaption>
+</figure>
+
+<!-- ============================ 10 ============================ -->
+<h1>10. Results</h1>
+<p class="lead">These results were measured on the final project by running each tool locally with Docker, with the same settings as the pipeline.</p>
+<table>
+  <tr><th style="width:24%">Tool</th><th style="width:44%">Result</th><th>Status</th></tr>
+  <tr><td>Gitleaks</td><td>no leaks found</td><td><span class="tag ok">pass</span></td></tr>
+  <tr><td>Hadolint</td><td>0 warnings (2 fixed during the project)</td><td><span class="tag ok">pass</span></td></tr>
+  <tr><td>Checkov</td><td>dockerfile 60/60, GitHub Actions 84/84</td><td><span class="tag ok">pass</span></td></tr>
+  <tr><td>JUnit</td><td>13 tests, 0 failures</td><td><span class="tag ok">pass</span></td></tr>
+  <tr><td>JaCoCo</td><td>96.5% of lines, 83.3% of branches</td><td><span class="tag ok">pass</span></td></tr>
+  <tr><td>Trivy (image)</td><td>0 vulnerabilities (was 9 critical / 37 high at the start)</td><td><span class="tag ok">pass</span></td></tr>
+  <tr><td>OWASP ZAP</td><td>0 fail, 0 warning, 67 passed</td><td><span class="tag ok">pass</span></td></tr>
+  <tr><td>Container</td><td>runs as user 10001, status "healthy"</td><td><span class="tag ok">pass</span></td></tr>
+  <tr><td>Prometheus</td><td>2/2 targets UP, 4 alert rules loaded</td><td><span class="tag ok">pass</span></td></tr>
+  <tr><td>Grafana</td><td>dashboard created automatically, all panels show data</td><td><span class="tag ok">pass</span></td></tr>
+  <tr><td>SonarCloud</td><td>see the screenshot after the first pipeline run</td><td>-</td></tr>
+</table>
+
+<h2>Pipeline run on GitHub Actions</h2>
+<div class="placeholder">Add a screenshot of the successful run here<br>(GitHub → Actions → "CI/CD - taskflow" → build-and-deploy, showing all the steps)</div>
+<h2>SonarCloud analysis</h2>
+<div class="placeholder">Add a screenshot of the SonarCloud project here<br>(Quality Gate, Security / Reliability / Maintainability grades, coverage)</div>
+
+<!-- ============================ 11 ============================ -->
+<h1>11. Comparison of the security tools</h1>
+<p class="lead">Each tool looks at a different layer. No tool is enough alone; together they cover the code, the libraries, the image, the configuration and the running app.</p>
+<table>
+  <tr><th style="width:13%">Tool</th><th style="width:13%">Type</th><th style="width:20%">Looks at</th><th>Finds</th><th style="width:15%">When</th></tr>
+  <tr><td>Gitleaks</td><td>Secret scanning</td><td>Files + Git history</td><td>Keys, tokens, passwords</td><td>First</td></tr>
+  <tr><td>Hadolint</td><td>Linter</td><td>dockerfile</td><td>Bad practices: root, latest tags</td><td>Before build</td></tr>
+  <tr><td>Checkov</td><td>IaC scan</td><td>dockerfile, workflow, files</td><td>Misconfigurations, secrets</td><td>Before build</td></tr>
+  <tr><td>JUnit / JaCoCo</td><td>Testing</td><td>Running code</td><td>Broken features, untested code</td><td>Build</td></tr>
+  <tr><td>SonarCloud</td><td>SAST</td><td>My source code</td><td>Vulnerabilities, bugs, code smells</td><td>After build</td></tr>
+  <tr><td>Trivy</td><td>SCA + image</td><td>Libraries, Linux packages</td><td>Known CVEs in other people's code</td><td>After image build</td></tr>
+  <tr><td>Syft</td><td>SBOM</td><td>Image content</td><td>List of components (not problems)</td><td>After image build</td></tr>
+  <tr><td>OWASP ZAP</td><td>DAST</td><td>Running app</td><td>Headers, leaks, XSS at runtime</td><td>Before publish</td></tr>
+  <tr><td>Cosign</td><td>Supply chain</td><td>Published image</td><td>Proves origin and integrity</td><td>Publish</td></tr>
+  <tr><td>Prometheus / Grafana</td><td>Monitoring</td><td>App in production</td><td>Downtime, errors, anomalies</td><td>After deployment</td></tr>
+</table>
+<div class="grid2">
+  <div class="box info"><b class="t">SAST vs DAST</b>SAST (SonarCloud) reads the code from the inside without running it: it shows the exact line but cannot see runtime settings. DAST (ZAP) attacks the running app from the outside: it sees what a hacker sees but not where the cause is in the code. They complete each other.</div>
+  <div class="box info"><b class="t">SAST vs SCA</b>SonarCloud checks the code <i>I wrote</i> (a few hundred lines). Trivy checks the code <i>I use</i>: thousands of classes in Spring, Tomcat, Jackson and Linux. In this project, every serious vulnerability came from other people's code.</div>
+</div>
+
+<!-- ============================ 12 ============================ -->
+<h1>12. How to run the project</h1>
+<h2>A. On your computer</h2>
+<ol>
+  <li>Install Docker Desktop and Git.</li>
+  <li>Get the code and open the <code>monitoring</code> folder:<pre>git clone https://github.com/ihebsbaa120/&lt;repository&gt;.git
+cd &lt;repository&gt;/monitoring</pre></li>
+  <li>Create the password file and choose your passwords:<pre>copy .env.example .env</pre></li>
+  <li>Start everything:<pre>docker compose up -d --build</pre></li>
+  <li>Open:
+    <table>
+      <tr><th>Service</th><th>Address</th></tr>
+      <tr><td>TaskFlow</td><td>http://localhost:8080</td></tr>
+      <tr><td>Prometheus</td><td>http://localhost:9090 (Status → Targets, Alerts)</td></tr>
+      <tr><td>Grafana</td><td>http://localhost:3001 (admin / password from <code>.env</code>) → Dashboards → TaskFlow</td></tr>
+    </table></li>
+  <li>Run only the tests: <code>mvn verify</code> (coverage report in <code>target/site/jacoco/index.html</code>).</li>
+</ol>
+
+<h2>B. Set up the pipeline</h2>
+<ol>
+  <li><b>SonarCloud:</b> sign in with GitHub → <i>Analyze new project</i> → choose the repository. In <i>Administration → Analysis Method</i>, turn <b>off</b> Automatic Analysis. Create a token in <i>My Account → Security</i>.</li>
+  <li><b>Docker Hub:</b> <i>Account settings → Personal access tokens → Generate</i> (Read &amp; Write).</li>
+  <li><b>GitHub secrets</b> (<i>Settings → Secrets and variables → Actions → New repository secret</i>):
+    <table>
+      <tr><th>Secret</th><th>Value</th></tr>
+      <tr><td><code>SONAR_TOKEN</code></td><td>SonarCloud token</td></tr>
+      <tr><td><code>SONAR_ORGANIZATION</code></td><td>organization <b>key</b> (in the URL, lowercase)</td></tr>
+      <tr><td><code>SONAR_PROJECT_KEY</code></td><td>project key (<i>Project Information</i>)</td></tr>
+      <tr><td><code>DOCKERHUB_USERNAME</code></td><td>Docker Hub username</td></tr>
+      <tr><td><code>DOCKERHUB_TOKEN</code></td><td>Docker Hub access token</td></tr>
+    </table></li>
+  <li>Push to <code>main</code>. Follow the run in the <b>Actions</b> tab and download the reports from the run page (<i>security-reports</i>).</li>
+</ol>
+
+<h2>C. Check the image signature</h2>
+<pre>cosign verify &lt;dockerhub-user&gt;/taskflow:latest \
+  --certificate-identity-regexp "https://github.com/ihebsbaa120/.*" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com</pre>
+
+<!-- ============================ 13 ============================ -->
+<h1>13. Conclusion and improvements</h1>
+<p>This project turned the lab pipeline into a complete DevSecOps chain around my own application, while keeping the same simple structure: one <code>dockerfile</code>, one <code>monitoring</code> folder and one <code>ci.yml</code> with a single job. Security is checked at every layer: secrets (Gitleaks), configuration (Hadolint, Checkov), my code (tests, SonarCloud), other people's code (Trivy), the running app (ZAP), the delivered image (SBOM and Cosign signature) and the app in production (Prometheus, Grafana, alerts).</p>
+<p>The biggest difference from the labs is that the pipeline <b>blocks</b> instead of only reporting. This happened for real: Trivy blocked the image twice (an old framework with 9 critical flaws, then a new OpenSSL flaw), Hadolint and ZAP found real problems that were fixed, and a test caught a monitoring bug.</p>
+
+<h2>Lessons learned</h2>
+<ul>
+  <li>Most vulnerabilities come from libraries and base images, not from our own code.</li>
+  <li>A scanner that cannot stop the pipeline is easy to ignore (the red Quality Gate with a green pipeline in Lab 3).</li>
+  <li>The same code can become unsafe without any change: scanning must run on every build.</li>
+  <li>False positives are normal; they must be written down with a reason (<code>rules.tsv</code>, <code>.checkov.yml</code>), not hidden.</li>
+  <li>Configuration in files (Compose, Grafana, alerts) makes the environment easy to rebuild and to review.</li>
+</ul>
+
+<h2>Possible improvements</h2>
+<table>
+  <tr><th style="width:30%">Improvement</th><th>Benefit</th></tr>
+  <tr><td>Dependabot</td><td>Automatic pull requests to update libraries, base images and actions.</td></tr>
+  <tr><td>Alertmanager</td><td>Send the Prometheus alerts by e-mail, Slack or Discord.</td></tr>
+  <tr><td>Loki</td><td>Logs in Grafana, next to the metrics.</td></tr>
+  <tr><td>Login (Spring Security)</td><td>Each user only sees their own tasks; protection against brute force.</td></tr>
+  <tr><td>Kubernetes</td><td>Deploy the app and only accept images signed by Cosign.</td></tr>
+  <tr><td>Branch protection</td><td>Nobody can push to <code>main</code> without a review and a green pipeline.</td></tr>
+</table>
+
+</body>
+</html>

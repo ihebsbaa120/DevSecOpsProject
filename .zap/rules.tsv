@@ -1,0 +1,4 @@
+10049	IGNORE	(Storable/Non-Storable Content: informational, every response already sends Cache-Control: no-store)
+10109	IGNORE	(Modern Web Application: informational, only says the UI uses JavaScript)
+90005	IGNORE	(Sec-Fetch-Dest Header Missing: checks request headers sent by the scanner, not something the server controls)
+10031	IGNORE	(False positive: the static page never reflects query parameters; matched the "MEDIUM" option value of the priority select)

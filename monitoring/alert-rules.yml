@@ -1,0 +1,41 @@
+groups:
+  - name: taskflow
+    rules:
+      - alert: TaskflowDown
+        expr: up{job="taskflow"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "TaskFlow is down"
+          description: "Prometheus cannot scrape the TaskFlow app for more than 1 minute."
+
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_server_requests_seconds_count{application="taskflow", status=~"5.."}[5m]))
+            / clamp_min(sum(rate(http_server_requests_seconds_count{application="taskflow"}[5m])), 0.001) > 0.05
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of requests fail with a 5xx error"
+
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95,
+            sum by (le) (rate(http_server_requests_seconds_bucket{application="taskflow", uri!~"/actuator.*"}[5m]))) > 0.5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "95% of requests take longer than 500 ms"
+
+      - alert: HighHeapUsage
+        expr: |
+          sum(jvm_memory_used_bytes{application="taskflow", area="heap"})
+            / sum(jvm_memory_max_bytes{application="taskflow", area="heap"}) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "JVM heap usage above 90%"

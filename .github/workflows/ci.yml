@@ -1,0 +1,183 @@
+name: CI/CD - taskflow
+
+# Trigger the workflow on push or pull request to main
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+# Least privilege: the workflow can only read the code.
+# id-token is needed by Cosign to sign the image without a private key.
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: taskflow:latest
+      DOCKER_IMAGE_NAME: ${{ secrets.DOCKERHUB_USERNAME }}/taskflow
+    steps:
+      # Every action is pinned to a full commit SHA (the comment shows the version).
+      # A tag like @v4 can be moved to malicious code, a SHA cannot.
+
+      # Checkout the code (full history for Gitleaks and SonarCloud)
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+
+      # Install Java
+      - name: Set up JDK 21
+        uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+
+      # ---------------- 1. Secrets ----------------
+      # Gitleaks: look for passwords, tokens and keys in the code and the Git history
+      - name: Run Gitleaks scan
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      # ---------------- 2. Dockerfile and configuration ----------------
+      # Hadolint: check the dockerfile against best practices
+      - name: Run Hadolint (dockerfile lint)
+        uses: hadolint/hadolint-action@54c9adbab1582c2ef04b2016b760714a4bfde3cf # v3.1.0
+        with:
+          dockerfile: dockerfile
+          failure-threshold: warning
+
+      # Checkov: check the dockerfile, the workflow and all files for misconfigurations and secrets
+      - name: Run Checkov (IaC scan)
+        uses: bridgecrewio/checkov-action@b782b35c8411ff565b881fba67ceebdb426d7dc4 # v12
+        with:
+          directory: .
+          framework: dockerfile,github_actions,secrets
+          config_file: .checkov.yml
+
+      # ---------------- 3. Build, tests and code analysis ----------------
+      # Compile, run the unit tests and measure coverage with JaCoCo
+      - name: Build and test with Maven (JUnit + JaCoCo)
+        run: mvn -B verify
+
+      # SonarCloud: analyse the code (SAST) and stop the pipeline if the Quality Gate fails
+      - name: SonarCloud scan
+        uses: SonarSource/sonarqube-scan-action@2f77a1ec69fb1d595b06f35ab27e97605bdef703 # v5
+        env:
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        with:
+          args: >
+            -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
+            -Dsonar.sources=src/main
+            -Dsonar.tests=src/test
+            -Dsonar.java.binaries=target/classes
+            -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml
+            -Dsonar.qualitygate.wait=true
+
+      # ---------------- 4. Docker image ----------------
+      # Build Docker image
+      - name: Build Docker image
+        run: docker build -t $IMAGE -f dockerfile .
+
+      # Trivy: look for known vulnerabilities (CVEs) in the Maven dependencies
+      - name: Scan dependencies with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          severity: 'CRITICAL,HIGH'
+          exit-code: '0'
+
+      # Trivy: scan the Docker image and STOP the pipeline if a CRITICAL/HIGH CVE has a fix
+      - name: Scan Docker image with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.IMAGE }}
+          format: 'table'
+          output: 'trivy-report.txt'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          exit-code: '1'
+
+      # Syft: create the SBOM (list of every package inside the image)
+      - name: Generate SBOM with Syft
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610 # v0
+        with:
+          image: ${{ env.IMAGE }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: false
+
+      # ---------------- 5. Test the running application ----------------
+      # Start the app with its PostgreSQL database and check that it answers
+      - name: Test Docker image locally
+        run: |
+          echo "POSTGRES_PASSWORD=$(openssl rand -hex 16)" > monitoring/.env
+          echo "GRAFANA_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> monitoring/.env
+          docker compose -f monitoring/docker-compose.yml up -d --no-build db app
+          for i in $(seq 1 60); do
+            curl -fs http://localhost:8080/actuator/health && break
+            sleep 2
+          done
+          curl -f -X POST http://localhost:8080/api/tasks \
+            -H 'Content-Type: application/json' -d '{"title":"First task"}'
+
+      # OWASP ZAP: attack the running app like a hacker would (DAST)
+      - name: Run OWASP ZAP scan
+        uses: zaproxy/action-baseline@7c4deb10e6261301961c86d65d54a516394f9aed # v0.14.0
+        with:
+          target: 'http://localhost:8080'
+          rules_file_name: '.zap/rules.tsv'
+          cmd_options: '-a'
+          allow_issue_writing: false
+          fail_action: true
+
+      - name: Stop the application
+        if: always()
+        run: docker compose -f monitoring/docker-compose.yml down
+
+      # Upload all the reports so they can be downloaded from the run page
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: security-reports
+          path: |
+            target/site/jacoco
+            target/surefire-reports
+            trivy-report.txt
+            sbom.spdx.json
+
+      # ---------------- 6. Publish (only on push to main, never from a pull request) ----------------
+      # Login Docker Hub
+      - name: Login to Docker Hub
+        if: github.event_name == 'push'
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      # Push Docker image to Docker Hub
+      - name: Push Docker image
+        if: github.event_name == 'push'
+        run: |
+          docker tag $IMAGE $DOCKER_IMAGE_NAME:latest
+          docker push $DOCKER_IMAGE_NAME:latest
+
+      # Cosign: sign the image so anyone can check it was built by this pipeline
+      - name: Install Cosign
+        if: github.event_name == 'push'
+        uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac # v3
+
+      - name: Sign Docker image with Cosign
+        if: github.event_name == 'push'
+        run: |
+          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' $DOCKER_IMAGE_NAME:latest)
+          cosign sign --yes $DIGEST
+          cosign attest --yes --type spdxjson --predicate sbom.spdx.json $DIGEST

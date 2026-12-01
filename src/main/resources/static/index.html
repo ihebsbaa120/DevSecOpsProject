@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TaskFlow</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="wrap">
+    <header>
+        <h1>TaskFlow</h1>
+        <p class="sub">A small task manager, built, scanned and monitored by a DevSecOps pipeline.</p>
+        <div class="stats">
+            <div><span id="stat-open">0</span><small>open</small></div>
+            <div><span id="stat-done">0</span><small>done</small></div>
+            <div><span id="stat-high">0</span><small>high priority</small></div>
+        </div>
+    </header>
+
+    <form id="task-form" class="card" autocomplete="off">
+        <input id="title" name="title" maxlength="120" placeholder="What needs to be done?" required>
+        <textarea id="description" name="description" maxlength="1000" rows="2"
+                  placeholder="Details (optional)"></textarea>
+        <div class="row">
+            <label>Priority
+                <select id="priority" name="priority">
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM" selected>Medium</option>
+                    <option value="HIGH">High</option>
+                </select>
+            </label>
+            <button type="submit">Add task</button>
+        </div>
+        <p id="error" class="error" role="alert"></p>
+    </form>
+
+    <div class="filters" role="tablist">
+        <button class="filter active" data-filter="all">All</button>
+        <button class="filter" data-filter="open">Open</button>
+        <button class="filter" data-filter="done">Done</button>
+    </div>
+
+    <ul id="tasks" class="tasks"></ul>
+    <p id="empty" class="empty">No tasks yet. Add your first one above.</p>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

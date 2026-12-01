@@ -1,0 +1,7 @@
+# Checkov configuration.
+# Nothing is skipped: every check must pass. If a risk is ever accepted,
+# list the check ID here with a comment explaining why, e.g.
+#   skip-check:
+#     - CKV_DOCKER_3   # reason
+compact: true
+quiet: true
