@@ -112,7 +112,7 @@ jobs:
           image: ${{ env.IMAGE }}
           format: spdx-json
           output-file: sbom.spdx.json
-          upload-artifact: false
+          upload-artifact: true
 
       # ---------------- 5. Test the running application ----------------
       # Start the app with its PostgreSQL database and check that it answers
