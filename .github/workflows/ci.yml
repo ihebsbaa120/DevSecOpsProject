@@ -85,8 +85,8 @@ jobs:
       - name: Build Docker image
         run: docker build -t $IMAGE -f dockerfile .
 
-      # Trivy: look for known vulnerabilities (CVEs) in the Maven dependencies
-      - name: Scan dependencies with Trivy
+      # Trivy: look for any known vulnerabilities (CVEs) in the Maven dependencies
+      - name: Scan dependencies with Trivyyyy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
           scan-type: fs
