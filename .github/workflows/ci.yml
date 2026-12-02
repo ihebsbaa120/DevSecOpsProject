@@ -129,7 +129,7 @@ jobs:
             -H 'Content-Type: application/json' -d '{"title":"First task"}'
 
       # OWASP ZAP: attack the running app like a hacker would (DAST)
-      - name: Run OWASP ZAP scan
+      - name: Run OWASP ZAP scannnnnnn
         uses: zaproxy/action-baseline@7c4deb10e6261301961c86d65d54a516394f9aed # v0.14.0
         with:
           target: 'http://localhost:8080'
